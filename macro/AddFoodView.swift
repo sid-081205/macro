@@ -19,7 +19,9 @@ struct AddFoodView: View {
                         .padding(.top, 20)
 
                     VStack(spacing: 16) {
-                        NavigationLink(destination: PresetMealView(settings: settings)) {
+                        NavigationLink(destination: PresetMealView(settings: settings, onFoodLogged: {
+                            dismiss()
+                        })) {
                             FoodOptionContent(
                                 icon: "fork.knife",
                                 title: "predefined meal",
@@ -27,7 +29,9 @@ struct AddFoodView: View {
                             )
                         }
 
-                        NavigationLink(destination: ManualEntryView(settings: settings)) {
+                        NavigationLink(destination: ManualEntryView(settings: settings, onFoodLogged: {
+                            dismiss()
+                        })) {
                             FoodOptionContent(
                                 icon: "pencil",
                                 title: "manual entry",
@@ -35,7 +39,9 @@ struct AddFoodView: View {
                             )
                         }
 
-                        NavigationLink(destination: BarcodeScannerView(settings: settings)) {
+                        NavigationLink(destination: BarcodeScannerView(settings: settings, onFoodLogged: {
+                            dismiss()
+                        })) {
                             FoodOptionContent(
                                 icon: "barcode.viewfinder",
                                 title: "scan barcode",

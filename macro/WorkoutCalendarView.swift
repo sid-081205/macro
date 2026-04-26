@@ -1,14 +1,48 @@
 import SwiftUI
 import SwiftData
 
+extension Date: Identifiable {
+    public var id: TimeInterval {
+        self.timeIntervalSince1970
+    }
+}
+
 struct WorkoutCalendarView: View {
-    let workouts: [WorkoutEntry]
+    @Query(sort: \WorkoutEntry.timestamp, order: .reverse) private var monthWorkouts: [WorkoutEntry]
 
     @State private var weeks: [[Date?]] = []
     @State private var selectedDate: Date?
-    @State private var showingDayDetail = false
+
+    init() {
+        let calendar = Calendar.current
+        let today = Date()
+        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: today)) ?? today
+        let nextMonthStart = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? today
+
+        _monthWorkouts = Query(
+            filter: #Predicate<WorkoutEntry> { workout in
+                workout.date >= monthStart && workout.date < nextMonthStart
+            },
+            sort: \WorkoutEntry.timestamp,
+            order: .reverse
+        )
+    }
+
+    private var workoutTypesByDay: [Date: [WorkoutType]] {
+        var map: [Date: [WorkoutType]] = [:]
+        let calendar = Calendar.current
+
+        for workout in monthWorkouts {
+            let day = calendar.startOfDay(for: workout.date)
+            map[day, default: []].append(contentsOf: workout.workoutTypes)
+        }
+
+        return map
+    }
 
     var body: some View {
+        let workoutsByDay = workoutTypesByDay
+
         VStack(alignment: .leading, spacing: 16) {
             Text("workout calendar")
                 .font(.system(size: 20, weight: .semibold))
@@ -17,7 +51,8 @@ struct WorkoutCalendarView: View {
             VStack(spacing: 4) {
                 // Day headers
                 HStack(spacing: 4) {
-                    ForEach(["s", "m", "t", "w", "t", "f", "s"], id: \.self) { day in
+                    let dayHeaders = ["s", "m", "t", "w", "t", "f", "s"]
+                    ForEach(Array(dayHeaders.enumerated()), id: \.offset) { _, day in
                         Text(day)
                             .font(.system(size: 12, weight: .medium))
                             .foregroundColor(.gray)
@@ -33,11 +68,10 @@ struct WorkoutCalendarView: View {
                             if let date = weeks[weekIndex][dayIndex] {
                                 WorkoutDayCell(
                                     date: date,
-                                    workoutTypes: getWorkoutTypes(for: date)
+                                    workoutTypes: workoutsByDay[Calendar.current.startOfDay(for: date)] ?? []
                                 )
                                 .onTapGesture {
                                     selectedDate = date
-                                    showingDayDetail = true
                                 }
                             } else {
                                 Color.clear
@@ -54,10 +88,8 @@ struct WorkoutCalendarView: View {
         .onAppear {
             generateWeeks()
         }
-        .sheet(isPresented: $showingDayDetail) {
-            if let date = selectedDate {
-                DayDetailView(date: date, workouts: workouts)
-            }
+        .sheet(item: $selectedDate) { date in
+            DayDetailView(date: date)
         }
     }
 
@@ -103,14 +135,6 @@ struct WorkoutCalendarView: View {
         weeks = weeksArray
     }
 
-    private func getWorkoutTypes(for date: Date) -> [WorkoutType] {
-        let calendar = Calendar.current
-        let dayStart = calendar.startOfDay(for: date)
-
-        return workouts
-            .filter { calendar.startOfDay(for: $0.date) == dayStart }
-            .flatMap { $0.workoutTypes }
-    }
 }
 
 struct WorkoutDayCell: View {
@@ -129,7 +153,7 @@ struct WorkoutDayCell: View {
 
             if !workoutTypes.isEmpty {
                 HStack(spacing: 2) {
-                    ForEach(Array(workoutTypes.prefix(3)), id: \.self) { type in
+                    ForEach(Array(workoutTypes.prefix(3).enumerated()), id: \.offset) { _, type in
                         Circle()
                             .fill(colorForWorkoutType(type))
                             .frame(width: 6, height: 6)

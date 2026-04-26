@@ -139,5 +139,6 @@ struct WorkoutTypeButton: View {
             .background(isSelected ? Color.white : Color(white: 0.08))
             .cornerRadius(16)
         }
+        .buttonStyle(.plain)
     }
 }

@@ -38,5 +38,7 @@
 			<string>com.macro.app</string>
 		</dict>
 	</array>
+	<key>CLERK_PUBLISHABLE_KEY</key>
+	<string>pk_test_cHJvZm91bmQtZGFuZS04MS5jbGVyay5hY2NvdW50cy5kZXYk</string>
 </dict>
 </plist>

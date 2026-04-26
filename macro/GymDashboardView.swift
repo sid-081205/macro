@@ -101,7 +101,7 @@ struct GymDashboardView: View {
                             .padding(.horizontal, 24)
 
                         // Workout Calendar
-                        WorkoutCalendarView(workouts: workouts)
+                        WorkoutCalendarView()
                             .padding(.horizontal, 24)
 
                         // Recent Workouts

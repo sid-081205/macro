@@ -15,9 +15,6 @@ struct GoalsView: View {
         NavigationStack {
             ZStack {
                 Color.black.ignoresSafeArea()
-                    .onTapGesture {
-                        hideKeyboard()
-                    }
 
                 ScrollView {
                     VStack(spacing: 32) {
@@ -109,6 +106,12 @@ struct GoalsView: View {
                         .padding(.bottom, 40)
                     }
                 }
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                        .onChanged { _ in
+                            hideKeyboard()
+                        }
+                )
             }
         }
         .onAppear {
@@ -186,7 +189,7 @@ struct GoalCard: View {
             }
 
             TextField("0", text: $value)
-                .font(.system(size: 48, weight: .bold))
+                .font(.system(size: 32, weight: .bold))
                 .foregroundColor(.white)
                 .keyboardType(.decimalPad)
                 .textFieldStyle(.plain)

@@ -31,6 +31,12 @@
 		A10000058 /* EditWeightView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000059 /* EditWeightView.swift */; };
 		A10000060 /* EditBodyProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000061 /* EditBodyProgressView.swift */; };
 		A10000062 /* GoalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000063 /* GoalsView.swift */; };
+		A10000065 /* NutritionLogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000064 /* NutritionLogService.swift */; };
+		A10000067 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000066 /* AccountView.swift */; };
+		A10000069 /* UserScopedModelContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000068 /* UserScopedModelContainer.swift */; };
+		A100004AD /* AnalyticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000326 /* AnalyticsView.swift */; };
+		AB1CEA922F9E5DF000897324 /* ClerkKit in Frameworks */ = {isa = PBXBuildFile; productRef = AB1CEA912F9E5DF000897324 /* ClerkKit */; };
+		AB1CEA942F9E5DF000897324 /* ClerkKitUI in Frameworks */ = {isa = PBXBuildFile; productRef = AB1CEA932F9E5DF000897324 /* ClerkKitUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -60,6 +66,11 @@
 		A10000059 /* EditWeightView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditWeightView.swift; sourceTree = "<group>"; };
 		A10000061 /* EditBodyProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditBodyProgressView.swift; sourceTree = "<group>"; };
 		A10000063 /* GoalsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalsView.swift; sourceTree = "<group>"; };
+		A10000064 /* NutritionLogService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionLogService.swift; sourceTree = "<group>"; };
+		A10000066 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
+		A10000068 /* UserScopedModelContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserScopedModelContainer.swift; sourceTree = "<group>"; };
+		A10000326 /* AnalyticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsView.swift; sourceTree = "<group>"; };
+		AB1CEA952F9E5FF300897324 /* macroRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = macroRelease.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -67,6 +78,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AB1CEA922F9E5DF000897324 /* ClerkKit in Frameworks */,
+				AB1CEA942F9E5DF000897324 /* ClerkKitUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -76,6 +89,7 @@
 		A10000027 /* macro */ = {
 			isa = PBXGroup;
 			children = (
+				AB1CEA952F9E5FF300897324 /* macroRelease.entitlements */,
 				A10000024 /* Info.plist */,
 				A10000000 /* macroApp.swift */,
 				A10000041 /* MainTabView.swift */,
@@ -95,11 +109,15 @@
 				A10000049 /* LogWeightView.swift */,
 				A10000051 /* LogBodyProgressView.swift */,
 				A10000053 /* OverallProgressView.swift */,
+				A10000326 /* AnalyticsView.swift */,
 				A10000055 /* DayDetailView.swift */,
 				A10000057 /* EditWorkoutView.swift */,
 				A10000059 /* EditWeightView.swift */,
 				A10000061 /* EditBodyProgressView.swift */,
 				A10000063 /* GoalsView.swift */,
+				A10000064 /* NutritionLogService.swift */,
+				A10000066 /* AccountView.swift */,
+				A10000068 /* UserScopedModelContainer.swift */,
 				A10000023 /* Assets.xcassets */,
 			);
 			path = macro;
@@ -159,6 +177,9 @@
 				en,
 			);
 			mainGroup = A10000028;
+			packageReferences = (
+				AB1CEA902F9E5DF000897324 /* XCRemoteSwiftPackageReference "clerk-ios" */,
+			);
 			productRefGroup = A10000029 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -202,11 +223,15 @@
 				A10000048 /* LogWeightView.swift in Sources */,
 				A10000050 /* LogBodyProgressView.swift in Sources */,
 				A10000052 /* OverallProgressView.swift in Sources */,
+				A100004AD /* AnalyticsView.swift in Sources */,
 				A10000054 /* DayDetailView.swift in Sources */,
 				A10000056 /* EditWorkoutView.swift in Sources */,
 				A10000058 /* EditWeightView.swift in Sources */,
 				A10000060 /* EditBodyProgressView.swift in Sources */,
 				A10000062 /* GoalsView.swift in Sources */,
+				A10000065 /* NutritionLogService.swift in Sources */,
+				A10000067 /* AccountView.swift in Sources */,
+				A10000069 /* UserScopedModelContainer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -250,9 +275,11 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = macro/macroRelease.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = B853Y8GYYR;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = macro/Info.plist;
@@ -269,6 +296,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sidsmacro.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -411,6 +439,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AB1CEA902F9E5DF000897324 /* XCRemoteSwiftPackageReference "clerk-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/clerk/clerk-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.1.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AB1CEA912F9E5DF000897324 /* ClerkKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB1CEA902F9E5DF000897324 /* XCRemoteSwiftPackageReference "clerk-ios" */;
+			productName = ClerkKit;
+		};
+		AB1CEA932F9E5DF000897324 /* ClerkKitUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB1CEA902F9E5DF000897324 /* XCRemoteSwiftPackageReference "clerk-ios" */;
+			productName = ClerkKitUI;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A10000034 /* Project object */;
 }

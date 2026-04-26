@@ -6,32 +6,52 @@ struct DayDetailView: View {
     @Environment(\.modelContext) private var modelContext
 
     let date: Date
-    let workouts: [WorkoutEntry]
-
-    @Query private var allWeightEntries: [WeightEntry]
-    @Query private var allProgressEntries: [BodyProgressEntry]
+    @Query(sort: \WorkoutEntry.timestamp, order: .reverse) private var dayWorkouts: [WorkoutEntry]
+    @Query(sort: \WeightEntry.timestamp, order: .reverse) private var dayWeightEntries: [WeightEntry]
+    @Query(sort: \BodyProgressEntry.timestamp, order: .reverse) private var dayProgressEntries: [BodyProgressEntry]
 
     @State private var editingWorkout: WorkoutEntry?
-    @State private var showingEditWorkout = false
-    @State private var showingEditWeight = false
-    @State private var showingEditProgress = false
+    @State private var editingWeight: WeightEntry?
+    @State private var editingProgress: BodyProgressEntry?
 
-    var dayWorkouts: [WorkoutEntry] {
+    init(date: Date) {
+        self.date = date
+
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: date)
-        return workouts.filter { calendar.startOfDay(for: $0.date) == dayStart }
+        let nextDay = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
+
+        _dayWorkouts = Query(
+            filter: #Predicate<WorkoutEntry> { workout in
+                workout.date >= dayStart && workout.date < nextDay
+            },
+            sort: \WorkoutEntry.timestamp,
+            order: .reverse
+        )
+
+        _dayWeightEntries = Query(
+            filter: #Predicate<WeightEntry> { entry in
+                entry.date >= dayStart && entry.date < nextDay
+            },
+            sort: \WeightEntry.timestamp,
+            order: .reverse
+        )
+
+        _dayProgressEntries = Query(
+            filter: #Predicate<BodyProgressEntry> { entry in
+                entry.date >= dayStart && entry.date < nextDay
+            },
+            sort: \BodyProgressEntry.timestamp,
+            order: .reverse
+        )
     }
 
     var dayWeight: WeightEntry? {
-        let calendar = Calendar.current
-        let dayStart = calendar.startOfDay(for: date)
-        return allWeightEntries.first { calendar.startOfDay(for: $0.date) == dayStart }
+        dayWeightEntries.first
     }
 
     var dayProgress: BodyProgressEntry? {
-        let calendar = Calendar.current
-        let dayStart = calendar.startOfDay(for: date)
-        return allProgressEntries.first { calendar.startOfDay(for: $0.date) == dayStart }
+        dayProgressEntries.first
     }
 
     var hasAnyData: Bool {
@@ -101,7 +121,6 @@ struct DayDetailView: View {
 
                                                 Button(action: {
                                                     editingWorkout = workout
-                                                    showingEditWorkout = true
                                                 }) {
                                                     Text("edit")
                                                         .font(.system(size: 12, weight: .medium))
@@ -153,7 +172,7 @@ struct DayDetailView: View {
                                                 .foregroundColor(.gray)
 
                                             Button(action: {
-                                                showingEditWeight = true
+                                                editingWeight = dayWeight
                                             }) {
                                                 Text("edit")
                                                     .font(.system(size: 12, weight: .medium))
@@ -185,7 +204,7 @@ struct DayDetailView: View {
                                         Spacer()
 
                                         Button(action: {
-                                            showingEditProgress = true
+                                            editingProgress = dayProgress
                                         }) {
                                             Text("edit")
                                                 .font(.system(size: 14, weight: .medium))
@@ -300,20 +319,14 @@ struct DayDetailView: View {
                     .foregroundColor(.white)
                 }
             }
-            .sheet(isPresented: $showingEditWorkout) {
-                if let workout = editingWorkout {
-                    EditWorkoutView(workout: workout)
-                }
+            .sheet(item: $editingWorkout) { workout in
+                EditWorkoutView(workout: workout)
             }
-            .sheet(isPresented: $showingEditWeight) {
-                if let weight = dayWeight {
-                    EditWeightView(weight: weight)
-                }
+            .sheet(item: $editingWeight) { weight in
+                EditWeightView(weight: weight)
             }
-            .sheet(isPresented: $showingEditProgress) {
-                if let progress = dayProgress {
-                    EditBodyProgressView(progress: progress)
-                }
+            .sheet(item: $editingProgress) { progress in
+                EditBodyProgressView(progress: progress)
             }
         }
     }

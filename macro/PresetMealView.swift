@@ -7,6 +7,7 @@ struct PresetMealView: View {
     @Query(filter: #Predicate<SavedFood> { $0.isPreset == true }) private var presetMeals: [SavedFood]
 
     let settings: UserSettings
+    let onFoodLogged: () -> Void
 
     @State private var showingAddPreset = false
 
@@ -74,49 +75,12 @@ struct PresetMealView: View {
     }
 
     private func logMeal(_ meal: SavedFood) {
-        let foodEntry = FoodEntry(
-            name: meal.name,
-            calories: meal.calories,
-            carbs: meal.carbs,
-            fat: meal.fat,
-            protein: meal.protein
-        )
-
-        modelContext.insert(foodEntry)
-        updateDailyLog(with: meal)
-        try? modelContext.save()
-        dismiss()
-    }
-
-    private func updateDailyLog(with meal: SavedFood) {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-
-        let descriptor = FetchDescriptor<DailyLog>(
-            predicate: #Predicate { log in
-                log.date == today
-            }
-        )
-
-        if let existingLog = try? modelContext.fetch(descriptor).first {
-            existingLog.totalCalories += meal.calories
-            existingLog.totalCarbs += meal.carbs
-            existingLog.totalFat += meal.fat
-            existingLog.totalProtein += meal.protein
-
-            existingLog.targetMet = existingLog.totalCalories >= settings.targetCalories &&
-                                     existingLog.totalProtein >= settings.targetProtein
-        } else {
-            let newLog = DailyLog(
-                date: today,
-                totalCalories: meal.calories,
-                totalCarbs: meal.carbs,
-                totalFat: meal.fat,
-                totalProtein: meal.protein,
-                targetMet: meal.calories >= settings.targetCalories &&
-                          meal.protein >= settings.targetProtein
-            )
-            modelContext.insert(newLog)
+        do {
+            try NutritionLogService.logPresetMeal(meal, settings: settings, in: modelContext)
+            dismiss()
+            onFoodLogged()
+        } catch {
+            print("Failed to log preset meal: \(error)")
         }
     }
 }

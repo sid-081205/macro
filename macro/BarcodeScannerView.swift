@@ -7,6 +7,7 @@ struct BarcodeScannerView: View {
     @Environment(\.modelContext) private var modelContext
 
     let settings: UserSettings
+    let onFoodLogged: () -> Void
 
     @State private var isScanning = true
     @State private var scannedProduct: FoodProduct?
@@ -115,23 +116,25 @@ struct BarcodeScannerView: View {
 
         let multiplier = servingSizeValue / 100.0
 
-        let calories = product.nutriments.caloriesPer100g * multiplier
-        let protein = product.nutriments.proteinPer100g * multiplier
-        let carbs = product.nutriments.carbsPer100g * multiplier
-        let fat = product.nutriments.fatPer100g * multiplier
-
-        let foodEntry = FoodEntry(
-            name: product.displayName,
-            calories: calories,
-            carbs: carbs,
-            fat: fat,
-            protein: protein
+        let macros = MacroData(
+            calories: product.nutriments.caloriesPer100g * multiplier,
+            carbs: product.nutriments.carbsPer100g * multiplier,
+            fat: product.nutriments.fatPer100g * multiplier,
+            protein: product.nutriments.proteinPer100g * multiplier
         )
 
-        modelContext.insert(foodEntry)
-        updateDailyLog(calories: calories, protein: protein, carbs: carbs, fat: fat)
-        try? modelContext.save()
-        dismiss()
+        do {
+            try NutritionLogService.logFood(
+                name: product.displayName,
+                macros: macros,
+                settings: settings,
+                in: modelContext
+            )
+            dismiss()
+            onFoodLogged()
+        } catch {
+            print("Failed to save scanned product: \(error)")
+        }
     }
 
     private func rescan() {
@@ -141,37 +144,6 @@ struct BarcodeScannerView: View {
         isLoading = false
     }
 
-    private func updateDailyLog(calories: Double, protein: Double, carbs: Double, fat: Double) {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-
-        let descriptor = FetchDescriptor<DailyLog>(
-            predicate: #Predicate { log in
-                log.date == today
-            }
-        )
-
-        if let existingLog = try? modelContext.fetch(descriptor).first {
-            existingLog.totalCalories += calories
-            existingLog.totalCarbs += carbs
-            existingLog.totalFat += fat
-            existingLog.totalProtein += protein
-
-            existingLog.targetMet = existingLog.totalCalories >= settings.targetCalories &&
-                                     existingLog.totalProtein >= settings.targetProtein
-        } else {
-            let newLog = DailyLog(
-                date: today,
-                totalCalories: calories,
-                totalCarbs: carbs,
-                totalFat: fat,
-                totalProtein: protein,
-                targetMet: calories >= settings.targetCalories &&
-                          protein >= settings.targetProtein
-            )
-            modelContext.insert(newLog)
-        }
-    }
 }
 
 struct ProductDetailView: View {

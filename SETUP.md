@@ -17,7 +17,26 @@
 3. **run the app**
    - select your target device (iphone or simulator)
    - press cmd+r or click the play button
-   - grant camera permission when prompted (for barcode scanning)
+    - grant camera permission when prompted (for barcode scanning)
+
+## clerk authentication setup
+
+1. **add clerk sdk**
+   - in xcode: file > add package dependencies
+   - package url: `https://github.com/clerk/clerk-ios`
+   - add package to the `macro` target
+
+2. **configure native app in clerk dashboard**
+   - enable native api
+   - add your app's bundle id and app id prefix under native applications
+
+3. **set publishable key**
+   - open `macro/Info.plist`
+   - replace `CLERK_PUBLISHABLE_KEY` value (`pk_test_REPLACE_ME`) with your real clerk publishable key
+
+4. **add associated domain capability**
+   - signing & capabilities > + capability > associated domains
+   - add: `webcredentials:{YOUR_FRONTEND_API_URL}`
 
 ## first run
 

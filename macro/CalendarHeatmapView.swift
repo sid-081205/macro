@@ -3,25 +3,48 @@ import SwiftData
 
 struct CalendarHeatmapView: View {
     let dailyLogs: [DailyLog]
-    let settings: UserSettings
 
     @State private var weeks: [[Date?]] = []
 
+    private var logByDay: [Date: DailyLog] {
+        var map: [Date: DailyLog] = [:]
+        let calendar = Calendar.current
+
+        for log in dailyLogs {
+            map[calendar.startOfDay(for: log.date)] = log
+        }
+
+        return map
+    }
+
     var body: some View {
+        let logsByDay = logByDay
+
         VStack(alignment: .leading, spacing: 16) {
             Text("your streak")
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundColor(.white)
 
             VStack(spacing: 4) {
+                // Day headers
+                HStack(spacing: 4) {
+                    ForEach(["sun", "mon", "tue", "wed", "thu", "fri", "sat"], id: \.self) { day in
+                        Text(day)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundColor(.gray)
+                            .frame(width: 32)
+                    }
+                }
+                .padding(.bottom, 4)
+
                 ForEach(0..<weeks.count, id: \.self) { weekIndex in
                     HStack(spacing: 4) {
                         ForEach(0..<7, id: \.self) { dayIndex in
                             if let date = weeks[weekIndex][dayIndex] {
                                 DayCell(
                                     date: date,
-                                    isTargetMet: isTargetMet(for: date),
-                                    hasData: hasData(for: date)
+                                    isTargetMet: isTargetMet(for: date, logsByDay: logsByDay),
+                                    hasData: hasData(for: date, logsByDay: logsByDay)
                                 )
                             } else {
                                 Color.clear
@@ -75,32 +98,39 @@ struct CalendarHeatmapView: View {
     private func generateWeeks() {
         let calendar = Calendar.current
         let today = Date()
-        let startDate = calendar.date(byAdding: .day, value: -83, to: today)!
+
+        // Get the first day of the current month
+        let components = calendar.dateComponents([.year, .month], from: today)
+        guard let firstDayOfMonth = calendar.date(from: components) else { return }
+
+        // Find what weekday the first day falls on (1 = Sunday, 7 = Saturday)
+        let firstWeekday = calendar.component(.weekday, from: firstDayOfMonth)
+
+        // Get the range of days in the current month
+        guard let daysInMonth = calendar.range(of: .day, in: .month, for: firstDayOfMonth) else { return }
 
         var weeksArray: [[Date?]] = []
         var currentWeek: [Date?] = []
 
-        // Find the first Sunday
-        var date = startDate
-        let weekday = calendar.component(.weekday, from: date)
-        if weekday != 1 { // If not Sunday
-            for _ in 0..<(weekday - 1) {
-                currentWeek.append(nil)
+        // Add empty cells before the first day of the month
+        for _ in 1..<firstWeekday {
+            currentWeek.append(nil)
+        }
+
+        // Add all days of the month
+        for day in 1...daysInMonth.count {
+            if let date = calendar.date(byAdding: .day, value: day - 1, to: firstDayOfMonth) {
+                currentWeek.append(date)
+
+                // If we've filled a week, add it and start a new week
+                if currentWeek.count == 7 {
+                    weeksArray.append(currentWeek)
+                    currentWeek = []
+                }
             }
         }
 
-        // Generate 84 days (12 weeks)
-        for i in 0..<84 {
-            let currentDate = calendar.date(byAdding: .day, value: i, to: startDate)!
-            currentWeek.append(currentDate)
-
-            if currentWeek.count == 7 {
-                weeksArray.append(currentWeek)
-                currentWeek = []
-            }
-        }
-
-        // Add remaining days
+        // Add remaining empty cells to complete the last week
         if !currentWeek.isEmpty {
             while currentWeek.count < 7 {
                 currentWeek.append(nil)
@@ -111,20 +141,16 @@ struct CalendarHeatmapView: View {
         weeks = weeksArray
     }
 
-    private func isTargetMet(for date: Date) -> Bool {
+    private func isTargetMet(for date: Date, logsByDay: [Date: DailyLog]) -> Bool {
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: date)
-
-        if let log = dailyLogs.first(where: { calendar.startOfDay(for: $0.date) == dayStart }) {
-            return log.targetMet
-        }
-        return false
+        return logsByDay[dayStart]?.targetMet ?? false
     }
 
-    private func hasData(for date: Date) -> Bool {
+    private func hasData(for date: Date, logsByDay: [Date: DailyLog]) -> Bool {
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: date)
-        return dailyLogs.contains(where: { calendar.startOfDay(for: $0.date) == dayStart })
+        return logsByDay[dayStart] != nil
     }
 }
 
@@ -134,10 +160,18 @@ struct DayCell: View {
     let hasData: Bool
 
     var body: some View {
-        Rectangle()
-            .fill(cellColor)
-            .frame(width: 32, height: 32)
-            .cornerRadius(4)
+        ZStack {
+            Rectangle()
+                .fill(cellColor)
+                .frame(width: 32, height: 32)
+                .cornerRadius(4)
+
+            if hasData {
+                Text("\(Calendar.current.component(.day, from: date))")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(.white)
+            }
+        }
     }
 
     private var cellColor: Color {

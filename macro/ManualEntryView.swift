@@ -6,6 +6,7 @@ struct ManualEntryView: View {
     @Environment(\.modelContext) private var modelContext
 
     let settings: UserSettings
+    let onFoodLogged: () -> Void
 
     @State private var foodName: String = ""
     @State private var calories: String = ""
@@ -99,63 +100,25 @@ struct ManualEntryView: View {
     }
 
     private func saveFood() {
-        let foodEntry = FoodEntry(
-            name: foodName,
+        let macros = MacroData(
             calories: Double(calories) ?? 0,
             carbs: Double(carbs) ?? 0,
             fat: Double(fat) ?? 0,
             protein: Double(protein) ?? 0
         )
 
-        modelContext.insert(foodEntry)
-
-        if saveAsPreset {
-            let savedFood = SavedFood(
+        do {
+            try NutritionLogService.logFood(
                 name: foodName,
-                calories: Double(calories) ?? 0,
-                carbs: Double(carbs) ?? 0,
-                fat: Double(fat) ?? 0,
-                protein: Double(protein) ?? 0,
-                isPreset: true
+                macros: macros,
+                settings: settings,
+                saveAsPreset: saveAsPreset,
+                in: modelContext
             )
-            modelContext.insert(savedFood)
-        }
-
-        updateDailyLog()
-        try? modelContext.save()
-        dismiss()
-    }
-
-    private func updateDailyLog() {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-
-        let descriptor = FetchDescriptor<DailyLog>(
-            predicate: #Predicate { log in
-                log.date == today
-            }
-        )
-
-        if let existingLog = try? modelContext.fetch(descriptor).first {
-            existingLog.totalCalories += Double(calories) ?? 0
-            existingLog.totalCarbs += Double(carbs) ?? 0
-            existingLog.totalFat += Double(fat) ?? 0
-            existingLog.totalProtein += Double(protein) ?? 0
-
-            // Check if targets are met
-            existingLog.targetMet = existingLog.totalCalories >= settings.targetCalories &&
-                                     existingLog.totalProtein >= settings.targetProtein
-        } else {
-            let newLog = DailyLog(
-                date: today,
-                totalCalories: Double(calories) ?? 0,
-                totalCarbs: Double(carbs) ?? 0,
-                totalFat: Double(fat) ?? 0,
-                totalProtein: Double(protein) ?? 0,
-                targetMet: (Double(calories) ?? 0) >= settings.targetCalories &&
-                          (Double(protein) ?? 0) >= settings.targetProtein
-            )
-            modelContext.insert(newLog)
+            dismiss()
+            onFoodLogged()
+        } catch {
+            print("Failed to save food entry: \(error)")
         }
     }
 

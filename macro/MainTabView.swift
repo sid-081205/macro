@@ -24,11 +24,17 @@ struct MainTabView: View {
                         }
                         .tag(1)
 
-                    GoalsView(settings: userSettings)
+                    AnalyticsView(settings: userSettings)
                         .tabItem {
-                            Label("goals", systemImage: "target")
+                            Label("analytics", systemImage: "chart.bar.fill")
                         }
                         .tag(2)
+
+                    AccountView()
+                        .tabItem {
+                            Label("account", systemImage: "person.crop.circle")
+                        }
+                        .tag(3)
                 }
                 .tint(.white)
                 .onOpenURL { url in

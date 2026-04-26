@@ -4,18 +4,39 @@ import Charts
 
 struct DashboardView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var foodEntries: [FoodEntry]
-    @Query private var dailyLogs: [DailyLog]
+    @Query(sort: \FoodEntry.timestamp, order: .reverse) private var todaysFoodEntries: [FoodEntry]
+    @Query(sort: \DailyLog.date, order: .reverse) private var monthDailyLogs: [DailyLog]
 
     let settings: UserSettings
 
     @State private var showingAddFood = false
-    @State private var selectedDate = Date()
 
-    var todaysFoodEntries: [FoodEntry] {
+    init(settings: UserSettings) {
+        self.settings = settings
+
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: selectedDate)
-        return foodEntries.filter { calendar.startOfDay(for: $0.date) == today }
+        let todayStart = calendar.startOfDay(for: Date())
+        let tomorrowStart = calendar.date(byAdding: .day, value: 1, to: todayStart) ?? todayStart
+
+        let monthComponents = calendar.dateComponents([.year, .month], from: todayStart)
+        let monthStart = calendar.date(from: monthComponents) ?? todayStart
+        let nextMonthStart = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? tomorrowStart
+
+        _todaysFoodEntries = Query(
+            filter: #Predicate<FoodEntry> { entry in
+                entry.date >= todayStart && entry.date < tomorrowStart
+            },
+            sort: \FoodEntry.timestamp,
+            order: .reverse
+        )
+
+        _monthDailyLogs = Query(
+            filter: #Predicate<DailyLog> { log in
+                log.date >= monthStart && log.date < nextMonthStart
+            },
+            sort: \DailyLog.date,
+            order: .reverse
+        )
     }
 
     var todaysMacros: MacroData {
@@ -42,7 +63,7 @@ struct DashboardView: View {
                                 .font(.system(size: 32, weight: .bold))
                                 .foregroundColor(.white)
 
-                            Text(formatDate(selectedDate))
+                            Text(formatDate(Date()))
                                 .font(.system(size: 14, weight: .regular))
                                 .foregroundColor(.gray)
                         }
@@ -78,12 +99,6 @@ struct DashboardView: View {
                         )
                         .padding(.horizontal, 24)
 
-                        // Food Entries
-                        if !todaysFoodEntries.isEmpty {
-                            FoodEntriesListView(entries: todaysFoodEntries)
-                                .padding(.horizontal, 24)
-                        }
-
                         // Add Food Button
                         Button(action: { showingAddFood = true }) {
                             HStack {
@@ -100,10 +115,15 @@ struct DashboardView: View {
                         }
                         .padding(.horizontal, 24)
 
+                        // Food Entries
+                        if !todaysFoodEntries.isEmpty {
+                            FoodEntriesListView(entries: todaysFoodEntries, settings: settings)
+                                .padding(.horizontal, 24)
+                        }
+
                         // Calendar Heatmap
                         CalendarHeatmapView(
-                            dailyLogs: dailyLogs,
-                            settings: settings
+                            dailyLogs: monthDailyLogs
                         )
                         .padding(.horizontal, 24)
 
@@ -244,19 +264,55 @@ struct MacroBar: View {
 }
 
 struct FoodEntriesListView: View {
+    @Environment(\.modelContext) private var modelContext
+
     let entries: [FoodEntry]
+    let settings: UserSettings
+    @State private var isEditMode = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("today's meals")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundColor(.white)
+            HStack {
+                Text("today's meals")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundColor(.white)
+
+                Spacer()
+
+                Button(action: {
+                    isEditMode.toggle()
+                }) {
+                    Text(isEditMode ? "done" : "edit")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(isEditMode ? Color(red: 0.6, green: 0.8, blue: 1.0) : .white)
+                }
+            }
 
             VStack(spacing: 12) {
                 ForEach(entries, id: \.id) { entry in
-                    FoodEntryRow(entry: entry)
+                    HStack(spacing: 12) {
+                        if isEditMode {
+                            Button(action: {
+                                deleteEntry(entry)
+                            }) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 24))
+                                    .foregroundColor(.red)
+                            }
+                        }
+
+                        FoodEntryRow(entry: entry)
+                    }
                 }
             }
+        }
+    }
+
+    private func deleteEntry(_ entry: FoodEntry) {
+        do {
+            try NutritionLogService.deleteFoodEntry(entry, settings: settings, in: modelContext)
+        } catch {
+            print("Failed to delete food entry: \(error)")
         }
     }
 }
